@@ -1,0 +1,13 @@
+{
+  "name": "qracon-quantum-gate-game",
+  "version": "1.0.0",
+  "private": true,
+  "description": "QRACON 2026 大地遊戲：量子邏輯閘大冒險（遊戲網站＋資料庫＋後台）",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/server.js",
+    "dev": "node --watch --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/server.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

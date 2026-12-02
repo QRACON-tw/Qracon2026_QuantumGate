@@ -1,0 +1,7 @@
+data
+.claude
+.git
+*.db
+*.db-wal
+*.db-shm
+.env

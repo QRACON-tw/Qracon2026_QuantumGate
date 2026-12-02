@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>遊戲後台｜QRACON 2026</title>
+  <link rel="icon" href="../assets/brand/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="../assets/brand/favicon-96x96.png" type="image/png" sizes="96x96">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin-body">
+  <header class="site-header no-print">
+    <div class="site-header__bar wrap">
+      <a class="brand" href="./">
+        <span class="brand__name">QRACON</span>
+        <span class="brand__year">2026</span>
+        <span class="brand__game">遊戲後台</span>
+      </a>
+      <a class="score-btn" href="/" target="_blank" rel="noopener">開啟遊戲</a>
+      <button type="button" class="score-btn" id="logoutBtn" hidden>登出</button>
+    </div>
+    <nav class="tabs wrap" id="tabs" aria-label="後台功能" hidden>
+      <button type="button" data-tab="overview">總覽</button>
+      <button type="button" data-tab="players">玩家</button>
+      <button type="button" data-tab="board">排行榜</button>
+      <button type="button" data-tab="scans">掃描紀錄</button>
+      <button type="button" data-tab="cards">印卡片</button>
+      <button type="button" data-tab="answers">答案</button>
+    </nav>
+  </header>
+
+  <main class="wrap admin-main">
+    <!-- 登入 -->
+    <section class="login" id="login" hidden>
+      <div class="ticket-drop"><div class="ticket ticket--slits"><div class="ticket__frame">
+        <div class="ticket__row"><span>QRACON 2026・量子邏輯閘大冒險</span><span class="sign">STAFF ONLY</span></div>
+        <p class="ticket__lead">工作人員專用</p>
+        <p class="ticket__big">遊戲後台</p>
+        <form id="loginForm" class="login__form">
+          <label class="field">後台密碼<input class="input" type="password" id="pw" autocomplete="current-password" required></label>
+          <button type="submit" class="btn btn--ink">登入</button>
+        </form>
+        <p class="small muted login__hint">密碼是伺服器的 <code>ADMIN_PASSWORD</code>；沒有設定時，伺服器啟動時會在終端機印出自動產生的密碼。</p>
+      </div></div></div>
+    </section>
+
+    <!-- 後台 -->
+    <section id="app" hidden>
+      <form class="lookup no-print" id="lookupForm">
+        <label for="lookupInput" class="kicker">Ticket Lookup</label>
+        <div class="lookup__row">
+          <input class="input" id="lookupInput" inputmode="numeric" placeholder="輸入闖關卡上的票號，例如 1153" autocomplete="off">
+          <button type="submit" class="btn btn--ink">查票</button>
+        </div>
+      </form>
+      <div class="pane" data-pane="overview"></div>
+      <div class="pane" data-pane="players"></div>
+      <div class="pane" data-pane="board"></div>
+      <div class="pane" data-pane="scans"></div>
+      <div class="pane" data-pane="cards"></div>
+      <div class="pane" data-pane="answers"></div>
+    </section>
+  </main>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/quantum.js"></script>
+  <script src="../js/gates.js"></script>
+  <script src="../js/levels.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

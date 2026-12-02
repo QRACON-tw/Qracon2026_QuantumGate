@@ -1,0 +1,8 @@
+# 資料庫（含玩家資料、QR 密語、後台密碼），不要提交
+data/
+*.db
+*.db-wal
+*.db-shm
+node_modules/
+.env
+.claude/
