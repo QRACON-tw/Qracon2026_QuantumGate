@@ -24,7 +24,7 @@ const PORT = Number(argPort || process.env.PORT || 8080);
 const HOST = process.env.HOST || '0.0.0.0';
 const DB_PATH = process.env.DB_PATH || path.join(ROOT, 'data', 'qgate.db');
 const UNLOCK_ALL = process.env.UNLOCK_ALL === '1';
-const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+const TRUST_PROXY = ['1', 'cloudflare'].includes(process.env.TRUST_PROXY) ? process.env.TRUST_PROXY : '';
 
 const db = openDb(DB_PATH);
 const SECRET = process.env.QGATE_SECRET || db.setting('qr_secret', () => crypto.randomBytes(24).toString('base64url'));
@@ -72,9 +72,19 @@ const clampInt = (v, lo, hi, def) => { const n = parseInt(v, 10); return Number.
 const cleanNick = s => String(s || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16);
 const sha = s => crypto.createHash('sha256').update(String(s)).digest();
 const sameSecret = (a, b) => crypto.timingSafeEqual(sha(a), sha(b));
-/* 在 Cloudflare／反向代理後面時，優先用 Cloudflare 覆寫過、玩家改不了的 CF-Connecting-IP */
-const clientIp = req => (TRUST_PROXY && (String(req.headers['cf-connecting-ip'] || '').trim() ||
-  String(req.headers['x-forwarded-for'] || '').split(',')[0].trim())) || req.socket.remoteAddress || '';
+/* 玩家的 IP（頻率限制用）
+ *   TRUST_PROXY=1          前面有一層反向代理（Coolify／Nginx）：取 X-Forwarded-For 最右邊、由代理自己加上的那一個
+ *   TRUST_PROXY=cloudflare 前面是 Cloudflare 代理（橘色雲）：取 Cloudflare 覆寫的 CF-Connecting-IP
+ *   沒設定                   直接連線：取連線的來源位址
+ * 玩家自己送來的標頭都可以偽造，所以只信任代理加上的那一段 */
+function clientIp(req) {
+  if (TRUST_PROXY === 'cloudflare' && req.headers['cf-connecting-ip']) return String(req.headers['cf-connecting-ip']).trim();
+  if (TRUST_PROXY) {
+    const hops = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (hops.length) return hops[hops.length - 1];
+  }
+  return req.socket.remoteAddress || '';
+}
 
 /* 簡單的頻率限制（記憶體內） */
 const buckets = new Map();

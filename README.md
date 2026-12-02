@@ -42,7 +42,7 @@ npm start
 | `QGATE_SECRET` | QR 代碼的密語。**印卡片之前就要決定好，之後不要改**，否則已印的卡片會全部失效。沒有設定時，會自動產生並存在資料庫裡。 |
 | `PORT` / `HOST` | 埠號（預設 8080）／監聽位址（預設 0.0.0.0）。 |
 | `DB_PATH` | 資料庫檔案位置（預設 `data/qgate.db`）。 |
-| `TRUST_PROXY` | 放在反向代理或雲端平台後面時設為 `1`，頻率限制才拿得到玩家真正的 IP，cookie 也才會加上 Secure。 |
+| `TRUST_PROXY` | 前面有一層反向代理（Coolify、Nginx、雲端平台）時設為 `1`；走 Cloudflare 代理（橘色雲）時設為 `cloudflare`。頻率限制才拿得到玩家真正的 IP，cookie 也才會加上 Secure。 |
 | `UNLOCK_ALL` | 測試用，設為 `1` 時所有玩家直接擁有全部邏輯閘。 |
 
 遊戲本身的設定（標題、可收集的邏輯閘、實驗室上限、年會日期地點）在 `public/js/config.js`。
