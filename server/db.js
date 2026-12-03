@@ -122,9 +122,12 @@ function openDb(file) {
     createPlayer() {
       const now = Date.now(), id = crypto.randomUUID();
       const count = st.count.get({ qs: '', like: '' }).n;
-      const digits = count > 8000 ? 5 : 4;
-      let ticket;
-      do { ticket = String(crypto.randomInt(10 ** (digits - 1), 10 ** digits)); } while (st.ticketTaken.get(ticket));
+      let digits = count > 8000 ? 5 : 4, tries = 0, ticket;
+      // 號碼快用完時（例如有人用程式大量建立玩家）每抽 20 次就多一位數，不會卡在找空號的迴圈裡
+      do {
+        if (++tries % 20 === 0) digits++;
+        ticket = String(crypto.randomInt(10 ** (digits - 1), 10 ** digits));
+      } while (st.ticketTaken.get(ticket));
       const pin = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
       st.insPlayer.run(id, ticket, pin, now, now);
       return st.player.get(id);

@@ -86,13 +86,20 @@ function clientIp(req) {
   return req.socket.remoteAddress || '';
 }
 
-/* 簡單的頻率限制（記憶體內） */
+/* 簡單的頻率限制（記憶體內）
+ * 會場 Wi-Fi 通常所有人共用同一個對外 IP，所以「每個 IP」的上限放得很寬；
+ * 擋亂猜靠的是另外兩道：每個 IP 的錯誤代碼次數、每張票號的恢復碼嘗試次數。 */
 const buckets = new Map();
 function limited(key, max, windowMs) {
   const now = Date.now();
   let b = buckets.get(key);
   if (!b || b.reset < now) { b = { n: 0, reset: now + windowMs }; buckets.set(key, b); }
   return ++b.n > max;
+}
+/* 只檢查、不計數：給「要等結果出來才知道算不算」的限制用（例如錯誤代碼） */
+function exhausted(key, max) {
+  const b = buckets.get(key);
+  return !!b && b.reset >= Date.now() && b.n >= max;
 }
 setInterval(() => { const now = Date.now(); for (const [k, b] of buckets) if (b.reset < now) buckets.delete(k); }, 60000).unref();
 
@@ -162,14 +169,18 @@ async function handleApi(req, res, url) {
   if (p.startsWith('/api/admin/')) return handleAdmin(req, res, url, ip);
 
   if (p === '/api/players' && m === 'POST') {
-    if (limited('new:' + ip, 40, 60000)) return fail(res, 429, '建立太頻繁，請稍後再試');
+    // 每個 IP 每分鐘 300 人：開場時整個會場一起打開也不會被擋
+    if (limited('new:' + ip, 300, 60000)) return fail(res, 429, '同時打開遊戲的人很多，請稍後再試');
     const pl = db.createPlayer();
     return send(res, 201, { ok: true, id: pl.id, state: stateOf(pl) });
   }
   if (p === '/api/restore' && m === 'POST') {
-    if (limited('restore:' + ip, 10, 600000)) return fail(res, 429, '嘗試太多次，請 10 分鐘後再試');
+    if (limited('restore:' + ip, 60, 600000)) return fail(res, 429, '嘗試太多次，請 10 分鐘後再試');
     const b = await readJson(req);
-    const pl = db.playerByTicket(String(b.ticketNo || '').replace(/\D/g, ''));
+    const ticketNo = String(b.ticketNo || '').replace(/\D/g, '').slice(0, 8);
+    // 每張票號 10 分鐘最多試 10 次：猜不到 6 位數恢復碼，也不會因為共用 IP 擋到別人
+    if (limited('restore-ticket:' + ticketNo, 10, 600000)) return fail(res, 429, '這張票號嘗試太多次，請 10 分鐘後再試');
+    const pl = db.playerByTicket(ticketNo);
     if (!pl || !sameSecret(pl.pin, String(b.pin || '').replace(/\D/g, ''))) return fail(res, 404, '票號或恢復碼不正確');
     return send(res, 200, { ok: true, id: pl.id, state: stateOf(pl) });
   }
@@ -184,11 +195,18 @@ async function handleApi(req, res, url) {
     return send(res, 200, { ok: true, state: stateOf(db.player(pl.id)) });
   }
   if (p === '/api/redeem' && m === 'POST') {
-    if (limited('redeem:' + ip, 90, 60000) || limited('redeem:' + pl.id, 30, 60000)) return fail(res, 429, '太頻繁了，請稍後再試');
+    // 每個 IP 每分鐘 600 次（會場共用 IP），每位玩家每分鐘 30 次
+    if (limited('redeem:' + ip, 600, 60000) || limited('redeem:' + pl.id, 30, 60000)) return fail(res, 429, '太頻繁了，請稍後再試');
+    // 錯誤代碼另外算：每個 IP 每分鐘最多 60 次，超過就整個 IP 暫停 1 分鐘，亂猜代碼一樣猜不到
+    if (exhausted('bad-code:' + ip, 60)) return fail(res, 429, '輸入錯誤的代碼太多次，請 1 分鐘後再試');
     const b = await readJson(req);
     const raw = String(b.code || '').slice(0, 300);
     const t = tokens.parseToken(SECRET, raw, game.isGate);
-    if (!t) { db.logScan(pl.id, raw, null, null, false, ip); return fail(res, 422, '代碼不正確'); }
+    if (!t) {
+      limited('bad-code:' + ip, 60, 60000);
+      db.logScan(pl.id, raw, null, null, false, ip);
+      return fail(res, 422, '代碼不正確');
+    }
     const dup = db.scannedBefore(pl.id, t.token);
     const gates = t.gate === 'ALL' ? game.COLLECTIBLE : [t.gate];
     const newly = db.tx(() => gates.filter(g => db.addGate(pl.id, g, t.gate === 'ALL' ? 'staff-card' : 'card')));

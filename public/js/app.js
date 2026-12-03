@@ -160,7 +160,7 @@
         <p class="small muted" style="margin-top:.75rem">換手機或換瀏覽器時，輸入這兩個號碼就能找回進度。恢復碼不要給別人看。</p>
         <h3 class="restore-title">在這支手機找回別支手機的進度</h3>
         <div class="restore-form">
-          <label class="field">票號<input class="input" inputmode="numeric" maxlength="5" autocomplete="off" data-f="ticket"></label>
+          <label class="field">票號<input class="input" inputmode="numeric" maxlength="6" autocomplete="off" data-f="ticket"></label>
           <label class="field">恢復碼<input class="input" inputmode="numeric" maxlength="6" autocomplete="off" data-f="pin"></label>
         </div>
         <p class="small muted" style="margin-top:.5rem">找回後，這支手機會改用你輸入的票號。</p>
@@ -196,9 +196,11 @@
 
   /* ---------- 啟動：連線遊戲伺服器 ---------- */
   function bootView(kind, msg) {
+    const busy = kind === 'busy';
     view.innerHTML = kind === 'loading'
       ? `<div class="wrap boot"><p class="kicker">Connecting</p><h1 class="boot__title">連線中…</h1><p class="muted">正在連到遊戲伺服器。</p></div>`
-      : `<div class="wrap boot"><p class="kicker">Offline</p><h1 class="boot__title">連不上遊戲伺服器</h1><p>${esc(msg)}</p>
+      : `<div class="wrap boot"><p class="kicker">${busy ? 'Busy' : 'Offline'}</p><h1 class="boot__title">${busy ? '現在人有點多' : '連不上遊戲伺服器'}</h1><p>${esc(msg)}</p>
+         <p class="small muted">15 秒後會自動重新連線，也可以按下面的按鈕馬上再試。</p>
          <div class="row-actions" style="margin-top:1.5rem"><button type="button" class="btn btn--ink" data-retry>重新連線</button></div></div>`;
     view.onclick = e => { if (e.target.closest('[data-retry]')) start(); };
   }
@@ -219,6 +221,8 @@
   }
 
   function start() {
+    clearTimeout(retryTimer);
+    retryTimer = 0;
     bootView('loading');
     S.init().then(() => { app.render(false); afterOnline(); }, e => {
       if (e.network && S.data.playerId) {
@@ -226,7 +230,12 @@
         app.render(false);
         UI.toast('目前離線，進度會在恢復連線後同步。', 4000);
         retryTimer = setTimeout(quietRetry, 15000);
-      } else bootView('offline', e.message);
+        return;
+      }
+      // 還沒有資料可以玩：說明原因，15 秒後自動重試（會場人多被限流、網路不穩都不用自己按）
+      if (e.status === 429) bootView('busy', '同時打開遊戲的人很多，伺服器請你稍等一下。');
+      else bootView('offline', e.message);
+      retryTimer = setTimeout(start, 15000);
     });
   }
 
