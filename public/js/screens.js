@@ -90,9 +90,9 @@
         <span class="route__dot" aria-hidden="true"></span><span class="route__no">${pad2(L.id)}</span><span class="route__label">${L.title}</span></a></li>`).join('');
     const rows = Q.LEVELS.map(L => `<a class="station" href="#level/${L.id}">
         <span class="station__no sign">${pad2(L.id)}</span>
-        <span class="station__main"><b>${L.title}</b><small>${L.brief}<span class="pts-inline">・${L.points} 分</span></small></span>
+        <span class="station__main"><b>${L.title}</b><small>${L.brief}<span class="pts-inline">・${L.points} QXP</span></small></span>
         <span class="station__needs needs">${L.needs.map(needIcon).join('')}</span>
-        <span class="station__pts"><span class="sign">${L.points}</span> 分</span>
+        <span class="station__pts"><span class="sign">${L.points}</span> QXP</span>
         <span class="station__state">${S.isDone(L.id) ? UI.stamp('已過關', { size: 'sm', rot: UI.stampRot(L.id) }) : '<span class="todo">未過關</span>'}</span>
       </a>`).join('');
     const tiles = col.map(g => {
@@ -113,16 +113,16 @@
             <p class="hero__en">Quantum Gate Adventure</p>
           </div>
           <div class="ticket-drop"><div class="ticket ticket--slits"><div class="ticket__frame">
-            <div class="ticket__row"><span>學生量子電腦年會・大地遊戲</span><span>闖關票 <span class="sign">No.${esc(S.data.ticketNo)}</span></span></div>
-            <p class="ticket__lead">在會場收集邏輯閘卡片</p>
+            <div class="ticket__row"><span>學生量子電腦年會・大地遊戲</span><span class="sign">ORIENTEERING</span></div>
+            <p class="ticket__lead">${S.data.unlockAll ? '全部邏輯閘已開放' : '在會場收集邏輯閘卡片'}</p>
             <p class="ticket__big">組出你的量子電路</p>
             <dl class="ticket__cells">
-              <div><dt>得分</dt><dd><span class="sign">${score}</span> / ${Q.TOTAL_POINTS}</dd></div>
+              <div><dt>本島 QXP</dt><dd><span class="sign">${score}</span> / ${CFG.QXP_MAX}</dd></div>
               <div><dt>過關</dt><dd><span class="sign">${doneN}</span> / ${Q.LEVELS.length} 關</dd></div>
               <div><dt>收集</dt><dd><span class="sign">${got}</span> / ${col.length} 種</dd></div>
             </dl>
             <div class="ticket__actions">
-              <button type="button" class="btn btn--ink" data-act="scan"><span>掃描卡片</span>${icon('scan', 18)}</button>
+              ${S.data.unlockAll ? `<a class="btn btn--ink" href="#level/${(Q.LEVELS.find(l => !S.isDone(l.id)) || Q.LEVELS[0]).id}"><span>開始挑戰</span>${go('arrow-right', 18)}</a>` : `<button type="button" class="btn btn--ink" data-act="scan"><span>掃描卡片</span>${icon('scan', 18)}</button>`}
               <button type="button" class="btn btn--line" data-act="help"><span>玩法說明</span>${go('arrow-right', 18)}</button>
             </div>
           </div></div></div>
@@ -131,10 +131,10 @@
 
       <section class="wrap section">
         <div class="section__head"><div><p class="kicker">QRACON 2026 / Route</p><h2 class="section__title">關卡路線</h2></div>
-          <span class="section__count"><span class="sign">${score}</span> / ${Q.TOTAL_POINTS} 分</span></div>
+          <span class="section__count"><span class="sign">${score}</span> / ${CFG.QXP_MAX} QXP</span></div>
         <ol class="route" role="list">${stops}</ol>
         <div class="stations">
-          <div class="stations__head"><span>關卡</span><span>名稱與任務</span><span>需要的閘</span><span>分數</span><span>狀態</span></div>
+          <div class="stations__head"><span>關卡</span><span>名稱與任務</span><span>需要的閘</span><span>QXP</span><span>狀態</span></div>
           ${rows}
         </div>
       </section>
@@ -144,7 +144,7 @@
           <div class="section__head"><div><p class="kicker">QRACON 2026 / Collection</p><h2 class="section__title">邏輯閘收集冊</h2></div>
             <span class="section__count"><b class="sign">${got}</b> / ${col.length} 種</span></div>
           <div class="album">${tiles}</div>
-          <p class="album-note">虛線框是還沒找到的邏輯閘，點一下可以看說明。</p>
+          <p class="album-note">${S.data.unlockAll ? '目前全部邏輯閘都已開放，點一下可以看說明。' : '虛線框是還沒找到的邏輯閘，點一下可以看說明。'}</p>
         </div>
       </section>
 
@@ -153,12 +153,11 @@
           <small>最多 ${CFG.MAX_QUBITS} 個量子位元，用收集到的邏輯閘自己設計電路。內建半加器、量子傳態等範例。</small></span>
           <span class="route-row__go">進入實驗室${icon('arrow-right', 18)}</span></a>
         <div class="me">
-          <label class="field">暱稱（會寫在闖關卡上）<input id="nick" maxlength="16" placeholder="例如：小明" value="${esc(S.data.nick)}"></label>
           <div class="row-actions">
             <button type="button" class="btn btn--line" data-act="card">打開闖關卡</button>
-            <button type="button" class="btn btn--line" data-act="code">輸入代碼</button>
+            ${S.data.unlockAll ? '' : '<button type="button" class="btn btn--line" data-act="code">輸入代碼</button>'}
             <span class="grow"></span>
-            <button type="button" class="btn btn--text" data-act="restore">換手機找回進度</button>
+            <a class="btn btn--text" href="${CFG.MAP_URL}">回到地圖</a>
           </div>
         </div>
       </section>`;
@@ -168,11 +167,9 @@
       if (t) { app.gateInfo(t.dataset.gate); return; }
       const a = e.target.closest('[data-act]');
       if (!a) return;
-      const fn = { scan: app.scan, help: app.help, card: app.card, restore: app.restore, code: app.scan }[a.dataset.act];
+      const fn = { scan: app.scan, help: app.help, card: app.card, code: app.scan }[a.dataset.act];
       if (fn) fn();
     };
-    const nick = view.querySelector('#nick');
-    nick.addEventListener('input', () => S.setNick(nick.value.trim().slice(0, 16)));
 
     const canvas = view.querySelector('.hero__field');
     Q.drawField(canvas);
@@ -194,7 +191,7 @@
         <section class="brief">
           <dl>
             <div class="brief__row"><dt>成功條件</dt><dd>${L.condition}</dd></div>
-            <div class="brief__row"><dt>分數</dt><dd><span class="sign">${L.points}</span> 分</dd></div>
+            <div class="brief__row"><dt>QXP</dt><dd><span class="sign">${L.points}</span> QXP</dd></div>
             <div class="brief__row"><dt>需要</dt><dd><span class="needs">${L.needs.map(needIcon).join('')}</span></dd></div>
           </dl>
           <details><summary>學習重點</summary><ul class="learn">${L.learn.map(x => `<li><b>${x[0]}</b><span>${x[1]}</span></li>`).join('')}</ul></details>
@@ -259,11 +256,12 @@
         app.updateScore();
         if (!stampEl.isConnected) return;
         stampEl.innerHTML = UI.stamp('已過關', { size: 'lg', rot: UI.stampRot(L.id), press: r.isNew });
-        if (r.isNew) setTimeout(() => app.success(L, r.pending), 650);
-        else UI.toast('再次達成目標。分數只會計算一次。');
+        if (r.isNew) setTimeout(() => app.success(L, r), 650);
+        else UI.toast('再次達成目標。QXP 只會計算一次。');
       }, e => {
         if (stampEl.isConnected) stampEl.innerHTML = S.isDone(L.id) ? done() : '';
-        UI.toast('伺服器沒有通過這次驗證：' + e.message, 4000);
+        if (e.status === 401) { app.needLogin(); return; }
+        UI.toast(e.code === 'verify_failed' ? '伺服器驗證未通過，請再檢查電路。' : e.message, 4000);
       });
     }
 

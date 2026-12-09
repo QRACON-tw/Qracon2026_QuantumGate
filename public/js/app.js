@@ -1,6 +1,6 @@
 /* ===========================================================
- * 主程式：路由、對話框（收集邏輯閘、過關、說明、闖關卡、換手機）、
- * 啟動時連線遊戲伺服器
+ * 主程式：路由、對話框（收集邏輯閘、過關、說明、闖關卡）、
+ * 啟動時連線大地遊戲伺服器（登入沿用大地遊戲）
  * =========================================================== */
 (function (Q) {
   'use strict';
@@ -35,7 +35,7 @@
     },
 
     updateScore() {
-      document.getElementById('scoreBtn').innerHTML = `<b>${S.score()}</b><span>/ ${Q.TOTAL_POINTS} 分</span>`;
+      document.getElementById('scoreBtn').innerHTML = `<span>本島 QXP</span><b>${S.score()}</b><span>/ ${CFG.QXP_MAX}</span>`;
     },
 
     scan() {
@@ -54,6 +54,7 @@
         return true;
       }, e => {
         if (e.status === 422) { if (manual) UI.toast('代碼不正確，請再確認一次。'); return false; }
+        if (e.status === 401) { app.needLogin(); return false; }
         if (manual) { UI.toast(e.message); return false; }
         throw e;
       });
@@ -92,30 +93,32 @@
 
     lockedInfo(g) { app.gateInfo(g); },
 
-    success(L, pending) {
+    success(L, r) {
+      const pending = r && r.pending, award = (r && r.qxpAwarded) || 0;
       const next = Q.LEVELS.find(l => l.id === L.id + 1);
       const all = Q.LEVELS.every(l => S.isDone(l.id));
       UI.modal(`<p class="kicker dlg-kicker">Station ${pad2(L.id)} Cleared</p>
         <div class="success-head"><h2>第 ${L.id} 關・${L.title}</h2>${UI.stamp('已過關', { size: 'md', rot: UI.stampRot(L.id), press: true })}</div>
-        <p class="gain">獲得 <span class="sign">+${L.points}</span> 分，目前共 <span class="sign">${S.score()}</span> 分</p>
+        <p class="gain">${award ? `獲得 <span class="sign">+${award}</span> QXP，` : ''}本島共 <span class="sign">${S.score()}</span> / ${CFG.QXP_MAX} QXP</p>
+        ${!pending && !award && !S.data.scoring ? '<p class="note">計分時間已經結束，這次過關只留下紀錄，不再增加 QXP。</p>' : ''}
         <p>${L.success}</p>
-        ${pending ? '<p class="note" style="margin-top:1rem">目前連不上遊戲伺服器，這次過關已經記在手機裡，恢復連線後會自動上傳。</p>' : ''}
-        ${all ? '<div class="all-clear"><img class="all-clear__cat" src="assets/brand/schrodinger-cat.webp" width="720" height="774" alt="躍起的薛丁格的貓"><p><mark>五關全部完成，你就是量子冒險者。</mark><br>請打開闖關卡，出示給工作人員。</p></div>' : ''}
+        ${pending ? '<p class="note" style="margin-top:1rem">目前連不上遊戲伺服器，這次過關已經記在手機裡，恢復連線後會自動上傳並計算 QXP。</p>' : ''}
+        ${all ? '<div class="all-clear"><img class="all-clear__cat" src="assets/brand/schrodinger-cat.webp" width="720" height="774" alt="躍起的薛丁格的貓"><p><mark>五關全部完成，你就是量子冒險者。</mark><br>QXP 已經記進大地遊戲，回地圖看看你的進度。</p></div>' : ''}
         <div class="dlg-actions"><button type="button" class="btn btn--line" data-close>留在這一關</button>
-          ${next && !all ? `<a class="btn btn--ink" href="#level/${next.id}" data-close><span>前往第 ${next.id} 關</span>${go('arrow-right', 18)}</a>` : '<button type="button" class="btn btn--ink" data-card>打開闖關卡</button>'}</div>`,
+          ${next && !all ? `<a class="btn btn--ink" href="#level/${next.id}" data-close><span>前往第 ${next.id} 關</span>${go('arrow-right', 18)}</a>` : `<a class="btn btn--ink" href="${CFG.MAP_URL}"><span>回到地圖</span>${go('arrow-right', 18)}</a>`}</div>`,
         { onClick: (e, close) => { if (e.target.closest('[data-card]')) { close(); app.card(); } } });
     },
 
     help() {
       UI.modal(`<p class="kicker dlg-kicker">How to Play</p><h2>玩法說明</h2>
         <ol class="howto">
-          <li><b>收集邏輯閘</b>：會場各處貼著邏輯閘卡片。按「掃描卡片」掃 QR Code，或輸入卡片下方的代碼。</li>
+          ${S.data.unlockAll ? '<li><b>邏輯閘</b>：目前全部邏輯閘都已開放，直接挑戰關卡就好。</li>' : '<li><b>收集邏輯閘</b>：會場各處貼著邏輯閘卡片。按「掃描卡片」掃 QR Code，或輸入卡片下方的代碼。</li>'}
           <li><b>選一關</b>：每一關要做出一個指定的量子態，需要用到特定的邏輯閘。</li>
           <li><b>排電路</b>：把邏輯閘拖到量子線上，或先點邏輯閘、再點格子。電路由左往右執行。</li>
-          <li><b>看結果</b>：模擬結果會即時更新。達成目標時，伺服器會再驗證一次，通過就蓋上「已過關」章並計分。</li>
+          <li><b>看結果</b>：模擬結果會即時更新。達成目標時，伺服器會再驗證一次，通過就蓋上「已過關」章並計入大地遊戲 QXP。每關只算第一次過關，第一次過任何一關另加 5 QXP，整座島最多 ${CFG.QXP_MAX} QXP。</li>
           <li><b>修改</b>：點一下放好的閘可以移動或刪除，CNOT 還能對調控制端（●）和目標端（⊕）。把閘拖到電路外面也會刪除。</li>
         </ol>
-        <p class="note" style="margin:1.25rem 0 0">進度存在遊戲伺服器。換手機或換瀏覽器時，在首頁按「換手機找回進度」，輸入票號和恢復碼就能接著玩。</p>
+        <p class="note" style="margin:1.25rem 0 0">進度跟著你的大地遊戲帳號。換手機時，在地圖登入同一個帳號就能接著玩。</p>
         <div class="dlg-actions"><button type="button" class="btn btn--ink" data-close>知道了</button></div>`);
     },
 
@@ -124,57 +127,28 @@
           <span class="route__dot" aria-hidden="true"></span><span class="route__no">${pad2(l.id)}</span><span class="route__label">${l.title}</span></a></li>`).join('');
       const doneTimes = Q.LEVELS.filter(l => S.isDone(l.id)).map(l => `第 ${l.id} 關 ${fmtTime(S.data.progress[l.id].t)}`).join('・');
       const waiting = (S.data.pending || []).length;
-      let timer = 0;
-      const dlg = UI.modal(`<p class="kicker dlg-kicker">Pass Card</p><h2>闖關卡</h2>
+      UI.modal(`<p class="kicker dlg-kicker">Pass Card</p><h2>闖關卡</h2>
         <div class="passcard ticket-drop"><div class="ticket ticket--slits"><div class="ticket__frame">
-          <div class="ticket__row"><span class="pc-issuer"><img class="pc-wordmark" src="assets/brand/qracon-wordmark.webp" width="1200" height="319" alt="QRACON 2026"><span>${esc(CFG.TITLE)}</span></span><span class="sign">No.${esc(S.data.ticketNo)}</span></div>
-          <p class="pc-label">持票人</p>
-          <p class="pc-name">${esc(S.data.nick) || '未填暱稱'}</p>
+          <div class="ticket__row"><span class="pc-issuer"><img class="pc-wordmark" src="assets/brand/qracon-wordmark.webp" width="1200" height="319" alt="QRACON 2026"><span>${esc(CFG.TITLE)}</span></span><span class="sign">ORIENTEERING</span></div>
           <span class="ticket__datestamp">${fmtDate(new Date())}</span>
           <dl class="ticket__cells">
-            <div><dt>得分</dt><dd><span class="sign">${S.score()}</span> / ${Q.TOTAL_POINTS}</dd></div>
+            <div><dt>本島 QXP</dt><dd><span class="sign">${S.score()}</span> / ${CFG.QXP_MAX}</dd></div>
+            <div><dt>過關</dt><dd><span class="sign">${Q.LEVELS.filter(l => S.isDone(l.id)).length}</span> / ${Q.LEVELS.length}</dd></div>
             <div><dt>收集</dt><dd><span class="sign">${S.collected().length}</span> / ${CFG.COLLECTIBLE.length}</dd></div>
-            <div><dt>現在時間</dt><dd><span class="sign pc-clock" data-clock></span></dd></div>
           </dl>
           <ol class="route" role="list">${stops}</ol>
           <div class="pc-gates">${S.collected().map(g => Q.gateIcon(g, 24)).join('')}</div>
         </div></div></div>
         ${waiting ? `<p class="note" style="margin-top:1rem">有 ${waiting} 關還沒上傳到伺服器，恢復連線後會自動補傳。</p>` : ''}
-        <p class="small muted" style="margin-top:1.25rem">${doneTimes ? '過關時間：' + doneTimes + '。' : ''}請把這個畫面出示給工作人員，工作人員會用票號在後台核對分數。</p>`,
-        { onClose: () => clearInterval(timer) });
-      const clock = dlg.el.querySelector('[data-clock]');
-      const tick = () => { clock.textContent = new Date().toLocaleTimeString('zh-TW', { hour12: false }); };
-      tick();
-      timer = setInterval(tick, 1000);
+        <p class="small muted" style="margin-top:1.25rem">${doneTimes ? '過關時間：' + doneTimes + '。' : ''}QXP 會自動記進大地遊戲，不需要給工作人員核對。</p>
+        <div class="dlg-actions"><button type="button" class="btn btn--ink" data-close>好</button></div>`);
     },
 
-    /* 換手機：顯示這支手機的票號與恢復碼，或輸入別支手機的資料找回進度 */
-    restore() {
-      const d = S.data;
-      const dlg = UI.modal(`<p class="kicker dlg-kicker">Transfer</p><h2>換手機找回進度</h2>
-        <p>這支手機的闖關資料：</p>
-        <dl class="ticket__cells restore-cells">
-          <div><dt>票號</dt><dd><span class="sign">${esc(d.ticketNo)}</span></dd></div>
-          <div><dt>恢復碼</dt><dd><span class="sign">${esc(d.pin)}</span></dd></div>
-        </dl>
-        <p class="small muted" style="margin-top:.75rem">換手機或換瀏覽器時，輸入這兩個號碼就能找回進度。恢復碼不要給別人看。</p>
-        <h3 class="restore-title">在這支手機找回別支手機的進度</h3>
-        <div class="restore-form">
-          <label class="field">票號<input class="input" inputmode="numeric" maxlength="6" autocomplete="off" data-f="ticket"></label>
-          <label class="field">恢復碼<input class="input" inputmode="numeric" maxlength="6" autocomplete="off" data-f="pin"></label>
-        </div>
-        <p class="small muted" style="margin-top:.5rem">找回後，這支手機會改用你輸入的票號。</p>
-        <div class="dlg-actions"><button type="button" class="btn btn--line" data-close>關閉</button>
-          <button type="button" class="btn btn--ink" data-go>找回進度</button></div>`, {
-        onClick: (e, close) => {
-          if (!e.target.closest('[data-go]')) return;
-          const t = dlg.el.querySelector('[data-f="ticket"]').value.replace(/\D/g, '');
-          const p = dlg.el.querySelector('[data-f="pin"]').value.replace(/\D/g, '');
-          if (!t || p.length !== 6) { UI.toast('請輸入票號和 6 位數的恢復碼。'); return; }
-          if (t === d.ticketNo) { UI.toast('這就是這支手機目前的票號。'); return; }
-          S.restore(t, p).then(() => { close(); app.render(); UI.toast('已找回票號 ' + t + ' 的進度。'); }, err => UI.toast(err.message));
-        }
-      });
+    needLogin() {
+      clearTimeout(retryTimer);
+      retryTimer = 0;
+      bootView('login');
+      app.updateScore();
     }
   };
 
@@ -195,14 +169,33 @@
   }
 
   /* ---------- 啟動：連線遊戲伺服器 ---------- */
+  const whenFmt = t => new Intl.DateTimeFormat('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Taipei' }).format(new Date(t));
+
   function bootView(kind, msg) {
     const busy = kind === 'busy';
+    if (kind === 'login' || kind === 'closed') {
+      view.innerHTML = kind === 'login'
+        ? `<div class="wrap boot"><p class="kicker">Sign In</p><h1 class="boot__title">請先登入大地遊戲</h1><p>量子邏輯閘的進度和 QXP 跟著你的大地遊戲帳號。回到地圖登入後，再從島嶼視窗進入遊戲。</p>
+           <div class="row-actions" style="margin-top:1.5rem"><a class="btn btn--ink" href="${CFG.MAP_URL}"><span>回到地圖登入</span>${go('arrow-right', 18)}</a></div></div>`
+        : `<div class="wrap boot"><p class="kicker">Not Yet Open</p><h1 class="boot__title">年會開幕後開放</h1><p>${S.data.openAt ? '開放時間：' + esc(whenFmt(S.data.openAt)) + '。' : '開放時間還沒公布。'}到時候這一頁會自動打開。</p>
+           <div class="row-actions" style="margin-top:1.5rem"><a class="btn btn--line" href="${CFG.MAP_URL}">回到地圖</a></div></div>`;
+      view.onclick = null;
+      return;
+    }
     view.innerHTML = kind === 'loading'
       ? `<div class="wrap boot"><p class="kicker">Connecting</p><h1 class="boot__title">連線中…</h1><p class="muted">正在連到遊戲伺服器。</p></div>`
       : `<div class="wrap boot"><p class="kicker">${busy ? 'Busy' : 'Offline'}</p><h1 class="boot__title">${busy ? '現在人有點多' : '連不上遊戲伺服器'}</h1><p>${esc(msg)}</p>
          <p class="small muted">15 秒後會自動重新連線，也可以按下面的按鈕馬上再試。</p>
          <div class="row-actions" style="margin-top:1.5rem"><button type="button" class="btn btn--ink" data-retry>重新連線</button></div></div>`;
     view.onclick = e => { if (e.target.closest('[data-retry]')) start(); };
+  }
+
+  /* 未開放：顯示開放時間，每分鐘重新檢查 */
+  function gateOpen() {
+    if (S.data.open) return true;
+    bootView('closed');
+    retryTimer = setTimeout(start, 60000);
+    return false;
   }
 
   function afterOnline() {
@@ -216,16 +209,17 @@
   }
 
   function quietRetry() {
-    S.init().then(() => { app.render(true); UI.toast('已重新連上伺服器。'); afterOnline(); },
-      () => { retryTimer = setTimeout(quietRetry, 15000); });
+    S.init().then(() => { if (!gateOpen()) return; app.render(true); UI.toast('已重新連上伺服器。'); afterOnline(); },
+      e => { if (e.auth) { app.needLogin(); return; } retryTimer = setTimeout(quietRetry, 15000); });
   }
 
   function start() {
     clearTimeout(retryTimer);
     retryTimer = 0;
     bootView('loading');
-    S.init().then(() => { app.render(false); afterOnline(); }, e => {
-      if (e.network && S.data.playerId) {
+    S.init().then(() => { if (!gateOpen()) return; app.render(false); afterOnline(); }, e => {
+      if (e.auth) { app.needLogin(); return; }
+      if ((e.network || e.status === 503) && S.data.owner && Object.keys(S.data.progress).length + Object.keys(S.data.gates).length) {
         // 有舊資料：先用手機裡的資料繼續玩，背景每 15 秒重試
         app.render(false);
         UI.toast('目前離線，進度會在恢復連線後同步。', 4000);
@@ -234,6 +228,7 @@
       }
       // 還沒有資料可以玩：說明原因，15 秒後自動重試（會場人多被限流、網路不穩都不用自己按）
       if (e.status === 429) bootView('busy', '同時打開遊戲的人很多，伺服器請你稍等一下。');
+      else if (e.status === 503) bootView('busy', e.message);
       else bootView('offline', e.message);
       retryTimer = setTimeout(start, 15000);
     });
@@ -242,8 +237,6 @@
   function boot() {
     S.load();
     document.title = CFG.TITLE + '｜QRACON 2026';
-    const game = document.querySelector('.brand__game');
-    if (game) game.textContent = CFG.TITLE;
     document.getElementById('scoreBtn').addEventListener('click', app.card);
     renderFooter();
     try { pendingToken = new URLSearchParams(location.search).get('g'); } catch (e) { pendingToken = null; }

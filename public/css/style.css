@@ -110,6 +110,8 @@ mark { background: var(--color-ink); color: var(--color-white); padding: 0.1em 0
 }
 .score-btn b { font-family: var(--font-sign); font-weight: 800; font-size: 1.3rem; line-height: 1; }
 .score-btn:hover { background: var(--color-ink); color: var(--color-white); }
+.back-map { flex: none; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; border: var(--rule-mid) solid var(--color-ink); font-weight: 800; font-size: var(--text-sm); text-decoration: none; white-space: nowrap; }
+.back-map:hover { background: var(--color-ink); color: var(--color-white); }
 
 /* ---------- 按鈕（同 QRACON：實心墨／外框線） ---------- */
 .btn {
@@ -441,6 +443,10 @@ body.has-modal { overflow: hidden; }
 }
 @media (max-width: 420px) {
   .brand__game { display: none; }
+  .site-header__bar { gap: var(--space-2); }
+  .brand__name { font-size: 1.15rem; }
+  .score-btn { padding: 0.4rem 0.6rem; gap: 0.25rem; }
+  .score-btn span:first-child { font-size: 0.7rem; }
   .ticket__frame { padding: 1rem; }
   .ticket--slits .ticket__frame { padding-bottom: 2.2rem; }
   .ticket__actions { grid-template-columns: 1fr; }

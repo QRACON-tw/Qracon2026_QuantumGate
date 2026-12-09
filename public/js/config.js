@@ -19,9 +19,19 @@ Q.CONFIG = {
     url: 'https://qracon.entangletech.tw/2026/'
   },
 
-  // 遊戲伺服器的位址。前端和伺服器在同一個網址時留空即可。
-  // （QR Code 的密語、後台密碼都只存在伺服器，見 README）
-  API_BASE: '',
+  // 大地遊戲 API 的位址：由大地遊戲建置時寫進 <meta name="qgate-api">（PUBLIC_API_BASE_URL）。
+  // 空白或 same-origin 代表與網頁同一個網址。
+  API_BASE: (function () {
+    var m = document.querySelector('meta[name="qgate-api"]');
+    var v = m ? (m.getAttribute('content') || '').trim() : '';
+    return v === 'same-origin' ? '' : v.replace(/\/+$/, '');
+  })(),
+
+  // 回到大地遊戲地圖的網址（本頁在 <base>/games/logic-gates/）
+  MAP_URL: '../../',
+
+  // 整座島最多可得的 QXP（第一次過關 5 ＋ 五關 50）
+  QXP_MAX: 55,
 
   // 場地上可以收集的邏輯閘（也是「我的邏輯閘」圖鑑的順序）
   COLLECTIBLE: ['X', 'H', 'Z', 'CNOT', 'Y', 'S', 'T', 'RX', 'RY', 'RZ', 'CZ', 'SWAP', 'CCX'],
@@ -35,6 +45,6 @@ Q.CONFIG = {
   MAX_QUBITS: 5,
   MAX_COLS: 14,
 
-  // 瀏覽器儲存資料用的名稱（換一個名字 = 所有玩家進度重新開始）
-  STORAGE_KEY: 'qgate-save-v1',
+  // 瀏覽器儲存電路草稿用的名稱（進度存在伺服器，這裡只有草稿與待上傳的過關紀錄）
+  STORAGE_KEY: 'qgate-orienteering-v1',
 };

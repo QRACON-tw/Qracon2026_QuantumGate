@@ -5,7 +5,7 @@
  * =========================================================== */
 (function (Q) {
   'use strict';
-  var JSQR_URL = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+  var JSQR_URL = 'js/vendor/jsQR.js'; // jsqr 1.4.0，自行託管（CSP 不允許外部 script）
   var stream = null, running = false, raf = 0;
 
   function loadJsQR() {
