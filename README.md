@@ -1,5 +1,20 @@
 # 量子邏輯閘大冒險（QRACON 2026 大地遊戲）
 
+## 大地遊戲整合版後端（Go，`qgate`）
+
+規格：`docs/spec-v3.md`（qgate-integration-v3）。這一版取代下方的 Node.js 伺服器；`server/` 的 JS 目前只用來產生一致性測試向量（`node tools/gen-vectors.js`），前端改版完成後移除。
+
+- API：`/api/qgate/me`、`/redeem`、`/complete`、`/admin/stats`、`/admin/tokens`、`/admin/unlock-all`，以及 `/health/live`、`/health/ready`。身分使用大地遊戲的 session（同一個 Redis、同一個資料庫）。
+- 第一次部署：
+  1. DB 超級使用者執行 `deploy/roles.sql`（psql 變數 `migrator_password`、`app_password`）。
+  2. 大地遊戲加上 `game_quantum_gate` 計分規則（Orienteering migration 033）。
+  3. `qgate init-secret`：產生卡片密語。**如果卡片已經用舊版 `QGATE_SECRET` 印好，執行時帶同一組 `QGATE_SECRET`**，否則舊卡全部失效。
+  4. 啟動映像（`Dockerfile`），環境變數見 `.env.example`。NPM 把 `/api/qgate/` 轉到本服務。
+- 卡片密語外洩：刪除 `qgate.settings` 的 `qr_secret` 再跑 `init-secret`，所有舊卡失效、需重印。
+- 測試：`go test ./...`；整合測試需要 `QGATE_IT_DATABASE_URL`（qgate_app）、`QGATE_IT_ADMIN_URL`（超級使用者）、`QGATE_IT_REDIS_URL`，資料庫須先有大地遊戲 schema 與測試帳號 u-att、u-wrk、u-crew、u-off。
+- 回滾：移除 NPM 的 `/api/qgate/` 規則，大地遊戲回復舊外框頁。
+
+
 玩家在會場掃描 QR Code 收集量子邏輯閘，再到網站上把邏輯閘拖進量子電路，完成五道關卡（總分 50 分）。
 
 整套系統包含三個部分：

@@ -1,12 +1,15 @@
-FROM node:24-alpine
-WORKDIR /app
-COPY package.json ./
-COPY server ./server
-COPY public ./public
-ENV NODE_ENV=production \
-    PORT=8080 \
-    DB_PATH=/data/qgate.db
-# 資料庫放在 /data，部署時請掛載永久磁碟，否則重新部署會清空資料
-VOLUME ["/data"]
-EXPOSE 8080
-CMD ["node", "--disable-warning=ExperimentalWarning", "server/server.js"]
+FROM golang:1.26-alpine AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY cmd ./cmd
+COPY internal ./internal
+COPY migrations ./migrations
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /qgate ./cmd/qgate
+
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=build /qgate /qgate
+ENV LISTEN_ADDR=0.0.0.0:8090
+EXPOSE 8090
+USER nonroot
+ENTRYPOINT ["/qgate"]
