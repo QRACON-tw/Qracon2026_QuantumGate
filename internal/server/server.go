@@ -218,7 +218,7 @@ func (s *Server) redeem(w http.ResponseWriter, r *http.Request) {
 		kind, id string
 		limit    int64
 		window   time.Duration
-	}{{"redeem-ip", ipKey, 600, time.Minute}, {"redeem-user", user, 30, time.Minute}} {
+	}{{"redeem-ip", ipKey, 3000, time.Minute}, {"redeem-user", user, 30, time.Minute}} {
 		ok, err := s.hit(ctx, c.kind, c.id, c.limit, c.window)
 		if err != nil {
 			fail(w, 503, "unavailable")
@@ -232,7 +232,7 @@ func (s *Server) redeem(w http.ResponseWriter, r *http.Request) {
 	for _, c := range []struct {
 		kind, id string
 		limit    int64
-	}{{"bad-ip", ipKey, 60}, {"bad-user", user, 30}} {
+	}{{"bad-ip", ipKey, 300}, {"bad-user", user, 30}} {
 		over, err := s.over(ctx, c.kind, c.id, c.limit)
 		if err != nil {
 			fail(w, 503, "unavailable")
@@ -263,7 +263,7 @@ func (s *Server) redeem(w http.ResponseWriter, r *http.Request) {
 	t, valid := game.ParseToken(secret, raw)
 	if !valid {
 		// Count failures only: 60/min per IP, 30/hour per player.
-		if _, err := s.hit(ctx, "bad-ip", ipKey, 60, time.Minute); err != nil {
+		if _, err := s.hit(ctx, "bad-ip", ipKey, 300, time.Minute); err != nil {
 			fail(w, 503, "unavailable")
 			return
 		}
