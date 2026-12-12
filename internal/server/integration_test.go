@@ -199,14 +199,15 @@ func TestIntegrationFlow(t *testing.T) {
 		t.Fatalf("audits %d", audits)
 	}
 
-	// After cutoff: completion recorded, no QXP. Before opening: 403.
+	// After cutoff: completion recorded, no QXP. Opening time no longer gates.
 	x.admin.Exec(`UPDATE config SET value='"2026-01-02T00:00:00+08:00"' WHERE key='scoring.cutoff_at'`)
 	if c, b := x.call("POST", "/api/qgate/complete", crew, complete(1)); c != 200 || b["isNew"] != true || b["qxpAwarded"] != 0.0 {
 		t.Fatalf("after cutoff %d %v", c, b)
 	}
+	// games.online_open_at 不再限制量子邏輯閘：開賽時間未到也照常收件。
 	x.admin.Exec(`UPDATE config SET value='"2099-01-01T00:00:00+08:00"' WHERE key='games.online_open_at'`)
-	if c, b := x.call("POST", "/api/qgate/complete", crew, complete(2)); c != 403 || b["error"] != "game_not_open" {
-		t.Fatalf("not open %d %v", c, b)
+	if c, b := x.call("POST", "/api/qgate/complete", crew, complete(2)); c != 200 {
+		t.Fatalf("open despite openAt %d %v", c, b)
 	}
 }
 

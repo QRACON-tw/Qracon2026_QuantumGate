@@ -141,8 +141,9 @@ func readClock(ctx context.Context, q querier) (clock, error) {
 	return c, err
 }
 
-// Missing settings fail closed: not open, not scoring.
-func (c clock) open() bool    { return c.openAt.Valid && !c.now.Before(c.openAt.Time) }
+// 2026-12-13：量子邏輯閘不再受 games.online_open_at 限制，隨時開放（openAt 仍照實回報給前端）。
+// A missing cutoff still fails closed: not scoring.
+func (c clock) open() bool    { return true }
 func (c clock) scoring() bool { return c.cutoff.Valid && c.now.Before(c.cutoff.Time) }
 
 func islandQXP(ctx context.Context, q querier, user string) (int, error) {
