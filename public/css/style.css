@@ -335,7 +335,8 @@ body.has-modal { overflow: hidden; }
 }
 .overlay.show { opacity: 1; }
 .dialog {
-  position: relative; width: min(32rem, 100%); max-height: calc(100vh - 2rem); overflow: auto;
+  position: relative; width: min(32rem, 100%); max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem);
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere;
   background: var(--color-white); border: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-dialog);
   padding: var(--space-6) var(--space-5) var(--space-5); box-shadow: var(--shadow-dialog);
   translate: 0 0.75rem; transition: translate var(--dur-base) var(--ease-out);
@@ -345,7 +346,7 @@ body.has-modal { overflow: hidden; }
 .dialog p { line-height: 1.75; }
 .dlg-kicker { margin-bottom: var(--space-1); }
 .overlay.as-sheet { align-items: flex-end; padding: 0; }
-.overlay.as-sheet .dialog { width: 100%; border-radius: var(--radius-dialog) var(--radius-dialog) 0 0; padding-bottom: max(var(--space-5), env(safe-area-inset-bottom)); }
+.overlay.as-sheet .dialog { width: 100%; max-height: 92vh; max-height: 92dvh; border-radius: var(--radius-dialog) var(--radius-dialog) 0 0; padding-bottom: max(var(--space-5), env(safe-area-inset-bottom)); }
 @media (min-width: 700px) {
   .overlay.as-sheet { align-items: center; padding: var(--space-4); }
   .overlay.as-sheet .dialog { width: min(32rem, 100%); border-radius: var(--radius-dialog); }
