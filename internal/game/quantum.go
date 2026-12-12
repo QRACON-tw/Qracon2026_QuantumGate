@@ -73,6 +73,10 @@ var Gates = map[string]GateDef{
 	"CCX":  {NC: 2, NT: 1, Base: "X", Label: "CCX"},
 }
 
+// Basic gates everyone owns from the start (the ones levels 1–5 need); the rest are found by scanning cards.
+// Must equal Q.CONFIG.BASIC in public/js/config.js.
+var Basic = []string{"X", "H", "Z", "CNOT"}
+
 // Collectible is Q.CONFIG.COLLECTIBLE (also the display order).
 var Collectible = []string{"X", "H", "Z", "CNOT", "Y", "S", "T", "RX", "RY", "RZ", "CZ", "SWAP", "CCX"}
 

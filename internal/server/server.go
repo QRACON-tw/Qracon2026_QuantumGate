@@ -94,7 +94,7 @@ func unlockAllOn(ctx context.Context, q querier) (bool, error) {
 	return on, err
 }
 
-// ownedGates returns the player's gates in Collectible order (all of them when unlock_all is on).
+// ownedGates returns the player's gates in Collectible order (basic gates always, plus scanned ones; all of them when unlock_all is on).
 func ownedGates(ctx context.Context, q querier, user string) ([]string, bool, error) {
 	all, err := unlockAllOn(ctx, q)
 	if err != nil {
@@ -109,6 +109,9 @@ func ownedGates(ctx context.Context, q querier, user string) ([]string, bool, er
 	}
 	defer rows.Close()
 	have := map[string]bool{}
+	for _, g := range game.Basic {
+		have[g] = true
+	}
 	for rows.Next() {
 		var g string
 		if err := rows.Scan(&g); err != nil {

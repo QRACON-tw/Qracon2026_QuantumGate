@@ -120,11 +120,11 @@ func TestIntegrationFlow(t *testing.T) {
 		t.Fatalf("revoked %d", c)
 	}
 
-	// Gate missing before scanning.
-	if c, b := x.call("POST", "/api/qgate/complete", att, complete(1)); c != 422 || b["error"] != "gate_missing" {
-		t.Fatalf("missing gate %d %v", c, b)
+	// Basic gates (X, H, Z, CNOT) are owned before any scan.
+	if _, b := x.call("GET", "/api/qgate/me", att, ""); len(b["gates"].([]any)) != 4 || b["unlockAll"] != false {
+		t.Fatalf("basic gates %v", b["gates"])
 	}
-	// Redeem cards: X, H, Z, CNOT (one as URL, lower case).
+	// Redeem cards: X, H, Z, CNOT (already basic, still recorded) (one as URL, lower case).
 	for i, g := range []string{"X", "H", "Z", "CNOT"} {
 		code := game.MakeToken(x.secret, g, i+1)
 		if g == "H" {
